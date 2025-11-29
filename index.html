@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Paws — Pet Adoption (HTML & CSS)</title>
+
+<!--
+  Single-file static recreation of the Happy Paws UI using only HTML + CSS.
+  - Dark mode: CSS checkbox hack (#themeToggle)
+  - FAQ accordion: <details> elements
+  - Filters are visual only (no JS)
+  - Pet cards are hard-coded (no dynamic population)
+-->
+
+<style>
+:root{
+  --bg: #f5f5f7;
+  --card: rgba(255,255,255,0.95);
+  --text: #111827;
+  --muted: #6b7280;
+  --accent1:#ff6a00;
+  --accent2:#ff3377;
+  --accent3:#0ea5e9;
+  --glass: rgba(255,255,255,0.85);
+  --radius:18px;
+  --pill:999px;
+  --transition: 0.28s cubic-bezier(.4,0,.2,1);
+  --shadow: 0 18px 45px rgba(15,23,42,0.06);
+  --max-width:1100px;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(circle at 20% 30%, #ffedd5, transparent 40%),
+    radial-gradient(circle at 80% 20%, #ffe4e6, transparent 40%),
+    radial-gradient(circle at 70% 80%, #e0f2fe, transparent 40%),
+    linear-gradient(180deg,#f9fafb,#f3f4f6);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  padding-bottom:4rem;
+}
+
+/* Floating paw decorations */
+body::before, body::after{
+  content:"🐾   🐾   🐾   🐾   🐾";
+  position:fixed;left:0;right:0;text-align:center;
+  font-size:1.8rem;opacity:.04;pointer-events:none;z-index:-1;
+}
+body::before{top:-2rem;animation:float 45s linear infinite}
+body::after{bottom:-2rem;animation:float 70s linear infinite}
+@keyframes float{from{transform:translateX(-30%)}to{transform:translateX(130%)}}
+
+/* Page container */
+.container{
+  width:min(94%,var(--max-width));
+  margin:0 auto;
+}
+
+/* Header */
+.site-header{
+  position:sticky;top:0;background:linear-gradient(135deg,rgba(255,255,255,0.96),rgba(255,255,255,0.9));
+  padding:.9rem 0;backdrop-filter:blur(12px);border-bottom:1px solid rgba(15,23,42,0.06);
+  z-index:40;
+}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;align-items:center}
+.logo{display:flex;gap:.6rem;align-items:center;font-weight:800;letter-spacing:.6px}
+.logo .icon{font-size:1.45rem}
+.nav{display:flex;gap:1.2rem;align-items:center}
+.nav a{color:var(--text);text-decoration:none;font-weight:600;opacity:.9;font-size:.94rem;position:relative}
+.nav a::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));transition:width .22s}
+.nav a:hover::after{width:100%}
+
+/* theme toggle (checkbox hack) */
+.theme-toggle{display:flex;align-items:center;gap:.6rem}
+.theme-toggle input{appearance:none;width:44px;height:28px;background:linear-gradient(90deg,#eee,#ddd);border-radius:999px;position:relative;cursor:pointer;outline:none;border:1px solid rgba(0,0,0,0.06)}
+.theme-toggle input::after{content:"☾";position:absolute;left:6px;top:3px;font-size:14px}
+.theme-toggle input:checked{background:linear-gradient(90deg,#334155,#0f172a)}
+.theme-toggle input:checked::after{content:"☀";left:auto;right:6px;color:#ffd;}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2.4rem;padding:3.4rem 0}
+.hero-left{max-width:560px}
+.hero .tag{color:var(--accent2);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem}
+.hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.02;background:linear-gradient(90deg,var(--accent1),var(--accent2),var(--accent3));-webkit-background-clip:text;color:transparent;background-size:200%;animation:grad 6s linear infinite}
+@keyframes grad{0%{background-position:0 50%}100%{background-position:200% 50%}}
+.hero p.lead{margin-top:1rem;color:var(--muted);font-size:1rem;max-width:44rem}
+.hero-actions{margin-top:1.6rem;display:flex;gap:.9rem;flex-wrap:wrap}
+.btn{padding:.72rem 1.4rem;border-radius:999px;border:none;cursor:pointer;font-weight:700;transition:transform var(--transition);display:inline-flex;align-items:center;gap:.45rem}
+.btn.primary{color:#fff;background:linear-gradient(135deg,var(--accent1),var(--accent2));box-shadow:0 10px 30px rgba(255,106,0,0.12)}
+.btn.ghost{background:transparent;border:1px solid rgba(15,23,42,0.06);color:var(--text)}
+.btn:hover{transform:translateY(-3px)}
+
+/* hero right cards */
+.hero-cards{display:grid;gap:1rem}
+.hero-card{background:var(--card);border-radius:14px;padding:1.2rem;border:1px solid rgba(15,23,42,0.06);box-shadow:var(--shadow)}
+.hero-card .emoji{font-size:1.8rem;margin-bottom:.4rem}
+
+/* SECTION */
+.section{padding:2.6rem 0}
+.section .header{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:1.4rem}
+.section h2{font-size:1.6rem;margin-bottom:.4rem}
+.section p.lead{color:var(--muted);font-size:.95rem}
+
+/* Filters (visual only) */
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1rem}
+.field{display:flex;flex-direction:column;gap:.35rem}
+input[type="text"],select{padding:.6rem .8rem;border-radius:10px;border:1px solid rgba(15,23,42,0.07);background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(248,250,252,0.95))}
+
+/* PET GRID */
+.pet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem;margin-top:1.25rem}
+.pet-card{background:var(--card);border-radius:16px;padding:1rem;border:1px solid rgba(15,23,42,0.06);box-shadow:var(--shadow)}
+.pet-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.pet-name{font-size:1.05rem;font-weight:800}
+.pet-tag{padding:.2rem .6rem;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--accent1),var(--accent2));font-size:.77rem}
+.pet-meta{display:flex;gap:.6rem;color:var(--muted);font-size:.85rem;margin: .6rem 0}
+.pet-desc{color:var(--muted);font-size:.95rem;margin-bottom:.75rem}
+.pet-actions{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.pet-actions .loc{font-size:.9rem;color:var(--muted)}
+.pet-actions .adopt{padding:.5rem .9rem;border-radius:10px;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#fff;font-weight:700;text-decoration:none}
+
+/* HOW IT WORKS & WHY */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-top:1rem}
+.step{background:var(--card);padding:1rem;border-radius:12px;border:1px solid rgba(15,23,42,0.06)}
+.step .num{font-size:1.15rem;font-weight:900;color:var(--accent1);margin-bottom:.4rem}
+
+/* ADOPTION FORM (static) */
+.form-card{background:var(--card);padding:1.2rem;border-radius:14px;border:1px solid rgba(15,23,42,0.06);box-shadow:var(--shadow)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem}
+input,textarea,select{font:inherit}
+.checkbox{display:flex;gap:.6rem;align-items:center}
+.small-muted{color:var(--muted);font-size:.9rem;margin-top:.6rem}
+
+/* FAQ using <details> */
+.faq{display:grid;gap:.8rem;margin-top:1rem}
+details{background:var(--card);padding:1rem;border-radius:12px;border:1px solid rgba(15,23,42,0.06)}
+details summary{list-style:none;cursor:pointer;font-weight:700}
+details[open]{box-shadow:0 12px 30px rgba(255,51,119,0.06)}
+
+/* FOOTER */
+.site-footer{margin-top:2.5rem;padding:1.4rem 0;text-align:center;color:var(--muted);border-top:1px solid rgba(15,23,42,0.06)}
+
+/* RESPONSIVE */
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:1.4rem;text-align:center}
+  .nav{display:none}
+  .header-inner{gap:.6rem}
+}
+
+/* DARK MODE (checkbox hack) */
+#themeToggleCheckbox{position:absolute;left:-9999px}
+#themeToggleCheckbox:checked ~ .page{
+  background: linear-gradient(180deg,#061025,#071025);
+  color:#e6eef9;
+}
+#themeToggleCheckbox:checked ~ .page .site-header{background:linear-gradient(135deg,rgba(10,20,30,0.8),rgba(8,12,18,0.6));border-bottom:1px solid rgba(255,255,255,0.04)}
+#themeToggleCheckbox:checked ~ .page .hero p.lead,
+#themeToggleCheckbox:checked ~ .page .section p.lead,
+#themeToggleCheckbox:checked ~ .page .pet-desc{color:#b8c7db}
+#themeToggleCheckbox:checked ~ .page .card, 
+#themeToggleCheckbox:checked ~ .page .pet-card,
+#themeToggleCheckbox:checked ~ .page .form-card,
+#themeToggleCheckbox:checked ~ .page details{background:linear-gradient(180deg,rgba(6,10,18,0.55),rgba(8,12,20,0.55));border:1px solid rgba(255,255,255,0.03)}
+#themeToggleCheckbox:checked ~ .page .pet-tag{background:linear-gradient(90deg,#ff8a42,#ff5aa0)}
+#themeToggleCheckbox:checked ~ .page a.adopt{box-shadow:none}
+
+/* small polish */
+.center{display:flex;justify-content:center;align-items:center}
+</style>
+</head>
+<body>
+
+<!-- checkbox for CSS dark-mode toggle -->
+<input id="themeToggleCheckbox" type="checkbox" aria-hidden="true">
+
+<div class="page">
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logo"><span class="icon">🐾</span><span>Happy Paws</span></div>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="#hero">Home</a>
+        <a href="#pets">Adopt</a>
+        <a href="#how">How it works</a>
+        <a href="#form">Apply</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="theme-toggle" title="Toggle theme (pure CSS)">
+        <label for="themeToggleCheckbox" style="cursor:pointer;display:flex;align-items:center;gap:.5rem">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff3377"/></linearGradient></defs>
+            <circle cx="12" cy="12" r="10" fill="url(#g)"></circle>
+          </svg>
+          <span style="font-weight:700;font-size:.95rem">Theme</span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <main>
+    <section id="hero" class="hero container">
+      <div class="hero-left">
+        <p class="tag">Adopt love, don’t shop.</p>
+        <h1>Find your new best friend today.</h1>
+        <p class="lead">Give a second chance to rescued dogs and cats. They’re waiting for a safe, loving home — maybe yours.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#pets">Browse Pets</a>
+          <a class="btn ghost" href="#how">How adoption works</a>
+        </div>
+      </div>
+
+      <div class="hero-cards">
+        <div class="hero-card">
+          <div class="emoji">🐶</div>
+          <h3 style="margin:0.15rem 0">Over 50+ pets</h3>
+          <p style="color:var(--muted);margin-top:.35rem">Rescued, vetted & ready to join your family.</p>
+        </div>
+        <div class="hero-card">
+          <div class="emoji">🐱</div>
+          <h3 style="margin:0.15rem 0">Why adopt?</h3>
+          <p style="color:var(--muted);margin-top:.35rem">You save a life and open a space for another rescue.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PETS -->
+    <section id="pets" class="section container" aria-labelledby="pets-heading">
+      <div class="header">
+        <h2 id="pets-heading">Meet Our Pets</h2>
+        <p class="lead">Filter and choose a companion that matches your lifestyle.</p>
+      </div>
+
+      <!-- Filters (visual only) -->
+      <div class="filters" role="region" aria-label="Filters (visual only)">
+        <div class="field">
+          <label for="search">Search by name</label>
+          <input id="search" type="text" placeholder="e.g. Luna, Bruno" />
+        </div>
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type"><option>All</option><option>Dog</option><option>Cat</option></select>
+        </div>
+        <div class="field">
+          <label for="age">Age</label>
+          <select id="age"><option>Any</option><option>Young (&lt;2)</option><option>Adult</option><option>Senior</option></select>
+        </div>
+      </div>
+
+      <!-- Pet Cards (static content) -->
+      <div class="pet-grid" role="list">
+        <article class="pet-card" role="listitem" aria-labelledby="pet1-name">
+          <div class="pet-head">
+            <div id="pet1-name" class="pet-name">Luna</div>
+            <div class="pet-tag">Cat</div>
+          </div>
+          <div class="pet-meta"><span>1.5 yrs</span><span>• Small</span><span>• Calm</span></div>
+          <p class="pet-desc">A shy but loving indoor cat who enjoys sunny spots and soft blankets.</p>
+          <div class="pet-actions">
+            <div class="loc">City Shelter, Block A</div>
+            <a class="adopt" href="#form">Adopt Luna</a>
+          </div>
+        </article>
+
+        <article class="pet-card" role="listitem" aria-labelledby="pet2-name">
+          <div class="pet-head">
+            <div id="pet2-name" class="pet-name">Bruno</div>
+            <div class="pet-tag">Dog</div>
+          </div>
+          <div class="pet-meta"><span>3 yrs</span><span>• Medium</span><span>• Playful</span></div>
+          <p class="pet-desc">Perfect for active families. Loves walks, fetch, and learning new tricks.</p>
+          <div class="pet-actions">
+            <div class="loc">Happy Paws Foster Home</div>
+            <a class="adopt" href="#form">Adopt Bruno</a>
+          </div>
+        </article>
+
+        <article class="pet-card" role="listitem" aria-labelledby="pet3-name">
+          <div class="pet-head">
+            <div id="pet3-name" class="pet-name">Misty</div>
+            <div class="pet-tag">Cat</div>
+          </div>
+          <div class="pet-meta"><span>4 yrs</span><span>• Medium</span><span>• Gentle</span></div>
+          <p class="pet-desc">Low-maintenance companion who loves window watching and quiet evenings.</p>
+          <div class="pet-actions">
+            <div class="loc">Foster Family, Sector 7</div>
+            <a class="adopt" href="#form">Adopt Misty</a>
+          </div>
+        </article>
+
+        <article class="pet-card" role="listitem" aria-labelledby="pet4-name">
+          <div class="pet-head">
+            <div id="pet4-name" class="pet-name">Shadow</div>
+            <div class="pet-tag">Dog</div>
+          </div>
+          <div class="pet-meta"><span>0.8 yrs</span><span>• Small</span><span>• Curious</span></div>
+          <p class="pet-desc">Young rescue pup learning basic commands, ideal for patient adopters.</p>
+          <div class="pet-actions">
+            <div class="loc">Paws Rescue Centre</div>
+            <a class="adopt" href="#form">Adopt Shadow</a>
+          </div>
+        </article>
+
+        <article class="pet-card" role="listitem" aria-labelledby="pet5-name">
+          <div class="pet-head">
+            <div id="pet5-name" class="pet-name">Oreo</div>
+            <div class="pet-tag">Cat</div>
+          </div>
+          <div class="pet-meta"><span>7 yrs</span><span>• Small</span><span>• Lap-cat</span></div>
+          <p class="pet-desc">Senior sweetheart who enjoys naps, gentle brushing and quiet homes.</p>
+          <div class="pet-actions">
+            <div class="loc">Senior Pet Program</div>
+            <a class="adopt" href="#form">Adopt Oreo</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how" class="section container">
+      <div class="header">
+        <h2>How Pet Adoption Works</h2>
+        <p class="lead">Simple steps to bring a new family member home.</p>
+      </div>
+
+      <div class="steps">
+        <div class="step"><div class="num">1</div><h4>Browse & shortlist</h4><p class="small-muted">Look through our list and shortlist pets that match your lifestyle.</p></div>
+        <div class="step"><div class="num">2</div><h4>Fill the adoption form</h4><p class="small-muted">Share details about your home, routine, and experience.</p></div>
+        <div class="step"><div class="num">3</div><h4>Meet & greet</h4><p class="small-muted">Visit the shelter or schedule a meeting to interact with the pet.</p></div>
+        <div class="step"><div class="num">4</div><h4>Home check & approval</h4><p class="small-muted">A quick home check to ensure a safe environment for the pet.</p></div>
+        <div class="step"><div class="num">5</div><h4>Adoption & onboarding</h4><p class="small-muted">Sign agreement and take your new friend home with guidance.</p></div>
+      </div>
+    </section>
+
+    <!-- Why Adopt -->
+    <section class="section container">
+      <div class="header">
+        <h2>Why Adoption is Amazing</h2>
+        <p class="lead">For you, for them, and for the community.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h4>Save a life</h4><p class="small-muted">Every adopted pet makes space at the shelter for another animal.</p></div>
+        <div class="step"><h4>Ethical choice</h4><p class="small-muted">Adoption discourages irresponsible breeding and reduces homeless animals.</p></div>
+        <div class="step"><h4>Health & vet care</h4><p class="small-muted">Most adopted pets are vaccinated and often sterilized.</p></div>
+        <div class="step"><h4>Unconditional love</h4><p class="small-muted">Rescued animals often bond deeply with their adopters.</p></div>
+      </div>
+    </section>
+
+    <!-- Adoption Form (static) -->
+    <section id="form" class="section container">
+      <div class="header">
+        <h2>Adoption Application</h2>
+        <p class="lead">Tell us a bit about yourself so we can help you find the perfect match.</p>
+      </div>
+
+      <div class="form-card">
+        <form aria-label="Adoption application (demo, static)">
+          <div class="form-grid">
+            <div class="field"><label for="fullName">Full Name <span style="color:var(--accent2)">*</span></label><input id="fullName" type="text" placeholder="Your name"></div>
+            <div class="field"><label for="email">Email <span style="color:var(--accent2)">*</span></label><input id="email" type="email" placeholder="you@example.com"></div>
+            <div class="field"><label for="city">City <span style="color:var(--accent2)">*</span></label><input id="city" type="text" placeholder="Your city"></div>
+            <div class="field"><label for="homeType">Home Type <span style="color:var(--accent2)">*</span></label>
+              <select id="homeType"><option value="">Select</option><option>Apartment</option><option>Independent house</option><option>Hostel / PG</option></select></div>
+
+            <div class="field"><label for="petPreference">Preferred Pet</label>
+              <select id="petPreference"><option>Any</option><option>Luna (cat)</option><option>Bruno (dog)</option><option>Misty (cat)</option></select></div>
+
+            <div class="field"><label for="experience">Previous Pet Experience</label><textarea id="experience" rows="3" placeholder="Tell us if you've lived with pets before."></textarea></div>
+          </div>
+
+          <div class="checkbox" style="margin-top:.8rem">
+            <input id="agreement" type="checkbox" aria-label="agreement">
+            <label for="agreement">I understand adoption is a long-term commitment of 10–15 years.</label>
+          </div>
+
+          <div style="margin-top:1rem;display:flex;gap:.6rem;flex-wrap:wrap">
+            <button type="button" class="btn primary">Submit Application</button>
+            <button type="reset" class="btn ghost">Reset</button>
+          </div>
+
+          <p class="small-muted" style="margin-top:1rem">Note: This is a static demo — form submission requires a server or JavaScript to store/process data.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="header">
+        <h2>FAQs</h2>
+        <p class="lead">Common questions about pet adoption, answered.</p>
+      </div>
+
+      <div class="faq">
+        <details><summary>What is the minimum age to adopt a pet?</summary><p class="small-muted">You usually need to be at least 18 (some shelters 21). A valid ID is required.</p></details>
+        <details><summary>Are all pets vaccinated and sterilized?</summary><p class="small-muted">Most pets are vaccinated; sterilization depends on the program and may be scheduled.</p></details>
+        <details><summary>Is there an adoption fee?</summary><p class="small-muted">Yes, usually a small fee to cover medical care, vaccinations, and food.</p></details>
+        <details><summary>Can I adopt if I live in a hostel or rented apartment?</summary><p class="small-muted">It depends on your landlord/hostel rules and the pet's needs.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer container">
+    <p>© <span id="year">2025</span> Happy Paws Adoption (Demo Project).</p>
+    <p style="margin-top:.3rem;color:var(--muted)">Built with HTML & CSS only 🐾</p>
+  </footer>
+</div>
+
+</body>
+</html>
